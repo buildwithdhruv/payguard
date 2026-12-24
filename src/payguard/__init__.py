@@ -1,2 +1,2 @@
-def main() -> None:
-    print("Hello from payguard!")
+"""PayGuard payment intent service."""
+
