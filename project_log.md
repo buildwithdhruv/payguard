@@ -15,3 +15,10 @@
   - Ignored `.env` and `.env.*` (allowing `!.env.example`) in `.gitignore`.
   - Cleaned up `pyproject.toml` description/unused script, `src/payguard/__init__.py`, and `src/payguard/main.py` formatting; noted Slice 1 (`ec3f878`) is already pushed to `origin/main`.
 
+## Slice 2: Data Integrity
+- **Status:** Completed
+- **Built:** Added `sqlalchemy[asyncio]`, `alembic`, `asyncpg`, and `pydantic-settings`; created `src/payguard/config.py`, `src/payguard/db.py` (async engine, `Base` with naming conventions, `db_session` asynccontextmanager, `get_db` dependency), `src/payguard/models/` (`PaymentIntent`, `WebhookEvent`, `StrEnum` statuses), and `.env.example`. Initialized async Alembic (`alembic.ini`, `alembic/env.py`), generated and applied `644f7b541734_init.py`, updated `docker-compose.yml` to `postgresql+asyncpg://...`, and added `GET /health/db` in `src/payguard/main.py`.
+- **Decisions:** Kept Slice 1's `src/payguard/models/` layout instead of `app/models/`; used `asyncpg` end-to-end across FastAPI and Alembic; used `UUID` PKs (`gen_random_uuid()`), `BigInteger` minor-unit amounts with `CHECK` constraints, `JSONB` payloads/metadata, timezone-aware timestamps, lowercase `StrEnum` values, and `ON DELETE SET NULL` FK from `webhook_events` to `payment_intents`; kept `GET /health` DB-free for liveness and added `GET /health/db` for readiness.
+- **Failures / Edge Cases:** Alembic autogenerate does not emit `DROP TYPE` for PostgreSQL enums in `downgrade()`, so explicit `sa.Enum(...).drop(op.get_bind(), checkfirst=True)` calls were added and verified via `upgrade head` → `downgrade base` → `upgrade head`; escaped `%` in `alembic/env.py` when overriding `sqlalchemy.url` from `DATABASE_URL`; noted `docker compose up --build -d app` succeeded and both `/health` and `/health/db` returned `200 OK`.
+- **Next:** Commit/push Slice 2, then begin Slice 3 (`POST /intents`, idempotency logic, Stripe Sandbox integration).
+
